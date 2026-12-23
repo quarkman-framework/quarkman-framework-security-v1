@@ -1,0 +1,6 @@
+quarkus:
+  application:
+    name: quarkman-framework-security-v1
+  http:
+    port: 18492
+    root-path: /security/v1

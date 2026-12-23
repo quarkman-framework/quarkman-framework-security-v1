@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- Código generado (openapi-generator, MapStruct, etc.) — se
+             regenera en cada build, no se analiza con las mismas reglas
+             que el código escrito a mano. Cubre cualquier generador
+             actual o futuro, sin depender de convenciones de nombre de
+             paquete. -->
+    <Match>
+        <sourcePath path="/target"/>
+    </Match>
+    <Match>
+        <Package name="~.*\.entity(\..*)?"/>
+        <Or>
+            <Bug pattern="PA_PUBLIC_PRIMITIVE_ATTRIBUTE"/>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+</FindBugsFilter>

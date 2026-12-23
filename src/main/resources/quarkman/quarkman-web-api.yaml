@@ -1,0 +1,22 @@
+# Configuracion de quarkman-web-api (SDK Web API).
+# Este archivo es OPCIONAL: sin el, el SDK funciona con los valores por defecto.
+# Lo lee el SDK al arrancar la aplicacion (ordinal 280: por encima de application.yaml y por
+# debajo de las variables de entorno y propiedades de sistema).
+# Todas las propiedades son opcionales: quita el # para cambiar un valor.
+quarkman:
+  web-api:
+    # --- Idempotencia (cabecera Idempotency-Key en POST y PATCH) ---
+    idempotency:
+      # Numero maximo de claves guardadas en memoria. Por defecto: 500.
+      # cache-size: 500
+      # Horas que se guarda la respuesta de una clave para repetirla. Por defecto: 24.
+      # ttl-hours: 24
+      # Segundos tras los que una peticion "en curso" sin respuesta libera su clave. Por defecto: 60.
+      # in-progress-seconds: 60
+
+    # --- Cabeceras de seguridad (Cache-Control, X-Content-Type-Options, Strict-Transport-Security) ---
+    security-headers:
+      # Activa o desactiva las cabeceras de seguridad. Por defecto: true.
+      enabled: true
+      # max-age de Strict-Transport-Security; solo se envia por https. Por defecto: 31536000 (1 ano).
+      # hsts-max-age-seconds: 31536000

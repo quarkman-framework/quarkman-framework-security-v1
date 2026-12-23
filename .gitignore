@@ -1,0 +1,61 @@
+#Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+release.properties
+.flattened-pom.xml
+
+# Eclipse
+.project
+.classpath
+.settings/
+bin/
+
+# IntelliJ
+.idea
+*.ipr
+*.iml
+*.iws
+
+# NetBeans
+nb-configuration.xml
+
+# Visual Studio Code
+.vscode
+.factorypath
+
+# OSX
+.DS_Store
+
+# Vim
+*.swp
+*.swo
+
+# patch
+*.orig
+*.rej
+
+# Local environment
+.env
+
+# Plugin directory
+/.quarkus/cli/plugins/
+# TLS Certificates
+.certs/
+iniciar.log
+api.log
+# Tablero local de iniciar: estado y copia de los informes (se generan al ejecutar iniciar)
+.mvn/quarkman-web/compilacion/estado.json
+.mvn/quarkman-web/compilacion/estado.json.tmp
+.mvn/quarkman-web/compilacion/informes/
+
+# Properties de produccion (con properties Server): no se suben al repositorio
+src/main/resources/application-prod.yaml
+
+# Archivos temporales del IDE (Checkstyle) y del sistema
+checkstyleidea.tmp/
+Thumbs.db
+
+# Logs
+*.log

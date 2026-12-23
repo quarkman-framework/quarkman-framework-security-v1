@@ -1,0 +1,26 @@
+# Utilidad Contrato OpenAPI (Server) de quarkman-parent.
+# OBLIGATORIO: este archivo debe existir. Sin el, el Parent activa el perfil
+# contract-server-api-sin-yaml, no genera las interfaces ni los modelos y el proyecto no compila.
+# Lo lee Maven al compilar (fase initialize); los cambios se aplican en la siguiente compilacion.
+quarkman:
+  contract-server-api:
+    # --- Obligatorias: el Parent no trae valor por defecto; si falta una, el build falla ---
+
+    # Nombre del contrato dentro de src/main/resources/openapi.
+    contract-file: openapi.yaml
+    # Paquete de las interfaces generadas (ClientesApi).
+    api-package: com.miempresa.contract.api
+    # Paquete de los modelos generados (ClienteRequest, ClienteResponse).
+    model-package: com.miempresa.contract.model
+
+    # --- Opcionales: quita el # para usarlas ---
+
+    # Sufijo del nombre de cada interfaz. Por defecto: Api (ClientesApi).
+    # Ejemplo: Recurso -> ClientesRecurso.
+    # api-name-suffix: Api
+    # Prefijo del nombre de cada modelo. Por defecto: vacio.
+    # Ejemplo: Qm -> QmClienteRequest.
+    # model-name-prefix: Qm
+    # Sufijo del nombre de cada modelo. Por defecto: vacio.
+    # Ejemplo: Dto -> ClienteRequestDto.
+    # model-name-suffix: Dto

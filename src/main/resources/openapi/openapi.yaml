@@ -1,0 +1,658 @@
+openapi: 3.0.3
+info:
+  title: Api de Clientes (Security API)
+  description: API de Clientes para probar las funciones del SDK quarkman-web-api.
+  version: 1.0.0
+servers:
+  - url: http://localhost:18492/security/v1
+tags:
+  - name: Clientes
+paths:
+  /clientes:
+    get:
+      tags: [Clientes]
+      operationId: listarClientes
+      summary: Listar clientes paginados (limit/offset)
+      description: >-
+        Web API lee de este contrato el estilo de paginacion (limit/offset), el valor por
+        defecto y el maximo de limit, y arma la cabecera Link a partir de X-Total-Count.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Pagina de clientes
+          headers:
+            X-Total-Count:
+              description: Total de clientes registrados.
+              schema:
+                type: integer
+            Link:
+              description: Enlaces next, prev, first y last (RFC 8288), los arma Web API.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClienteResponse"
+    post:
+      tags: [Clientes]
+      operationId: crearCliente
+      summary: Crear cliente (admite Idempotency-Key)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClienteRequest"
+      responses:
+        "201":
+          description: Cliente creado. Web API agrega la cabecera Location.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClienteResponse"
+        "400":
+          description: Datos invalidos
+        "409":
+          description: Ya hay una peticion en curso con el mismo Idempotency-Key
+        "422":
+          description: El Idempotency-Key ya se uso con otra peticion
+  /clientes/paginas:
+    get:
+      tags: [Clientes]
+      operationId: listarClientesPorPagina
+      summary: Listar clientes paginados (page/size)
+      description: >-
+        Web API lee de este contrato el estilo de paginacion (page/size), el valor por
+        defecto y el maximo de size, y arma la cabecera Link a partir de X-Total-Count.
+        La primera pagina es la 0.
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+      responses:
+        "200":
+          description: Pagina de clientes
+          headers:
+            X-Total-Count:
+              description: Total de clientes registrados.
+              schema:
+                type: integer
+            Link:
+              description: Enlaces next, prev, first y last (RFC 8288), los arma Web API.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClienteResponse"
+  /clientes/estadisticas:
+    get:
+      tags: [Clientes]
+      operationId: obtenerEstadisticas
+      summary: Total de clientes (sin ETag, excluido con @QuarkManWebNoEtag)
+      responses:
+        "200":
+          description: Estadisticas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadisticasResponse"
+  /clientes/{clienteId}:
+    parameters:
+      - name: clienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Clientes]
+      operationId: obtenerCliente
+      summary: Obtener cliente (numeroDocumento cifrado; correo y telefono ofuscados)
+      responses:
+        "200":
+          description: Cliente encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClienteResponse"
+        "404":
+          description: Cliente no encontrado
+    put:
+      tags: [Clientes]
+      operationId: actualizarCliente
+      summary: Reemplazar cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClienteRequest"
+      responses:
+        "200":
+          description: Cliente actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClienteResponse"
+        "404":
+          description: Cliente no encontrado
+    delete:
+      tags: [Clientes]
+      operationId: eliminarCliente
+      summary: Eliminar cliente
+      responses:
+        "204":
+          description: Cliente eliminado
+        "404":
+          description: Cliente no encontrado
+components:
+  schemas:
+    ClienteCorreosRequest:
+      required:
+      - correo
+      - tipo
+      type: object
+      properties:
+        tipo:
+          type: string
+          description: Propiedad «tipo» de «correos».
+          example: PERSONAL
+          enum:
+          - PERSONAL
+          - TRABAJO
+          - OTRO
+        correo:
+          maxLength: 254
+          minLength: 3
+          type: string
+          description: "Propiedad «correo» de «correos». Llega cifrada (JWE compacto, RFC 7516); las validaciones valen para el valor descifrado."
+          format: email
+          example: usuario@ejemplo.com
+          x-qm-encryption: true
+        principal:
+          type: boolean
+          description: Propiedad «principal» de «correos».
+          example: true
+      description: Datos de «correos» dentro de ClienteRequest.
+    ClienteCorreosResponse:
+      required:
+      - correo
+      - tipo
+      type: object
+      properties:
+        tipo:
+          type: string
+          description: Propiedad «tipo» de «correos».
+          example: PERSONAL
+          enum:
+          - PERSONAL
+          - TRABAJO
+          - OTRO
+        correo:
+          maxLength: 254
+          minLength: 3
+          type: string
+          description: "Propiedad «correo» de «correos». Sale ofuscada."
+          format: email
+          example: usuario@ejemplo.com
+          x-qm-mask: true
+          x-qm-mask-style: EMAIL
+        principal:
+          type: boolean
+          description: Propiedad «principal» de «correos».
+          example: true
+      description: Datos de «correos» dentro de ClienteResponse.
+    ClienteDireccionesRequest:
+      required:
+      - ciudad
+      - direccion
+      - pais
+      - tipo
+      type: object
+      properties:
+        tipo:
+          type: string
+          description: Propiedad «tipo» de «direcciones».
+          example: CASA
+          enum:
+          - CASA
+          - TRABAJO
+          - OTRO
+        direccion:
+          maxLength: 200
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «direccion» de «direcciones».
+          example: Texto de ejemplo
+        referenciaDireccion:
+          maxLength: 200
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «referenciaDireccion» de «direcciones».
+          example: Texto de ejemplo
+        ciudad:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «ciudad» de «direcciones».
+          example: Texto de ejemplo
+        region:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «region» de «direcciones».
+          example: Texto de ejemplo
+        pais:
+          maxLength: 2
+          minLength: 2
+          pattern: "^[A-Z]{2}$"
+          type: string
+          description: Propiedad «pais» de «direcciones».
+          example: PE
+        codigoPostal:
+          maxLength: 10
+          minLength: 1
+          pattern: "^[A-Za-z0-9]+$"
+          type: string
+          description: Propiedad «codigoPostal» de «direcciones».
+          example: ABC123
+        principal:
+          type: boolean
+          description: Propiedad «principal» de «direcciones».
+          example: true
+      description: Datos de «direcciones» dentro de ClienteRequest.
+    ClienteDireccionesResponse:
+      required:
+      - ciudad
+      - direccion
+      - pais
+      - tipo
+      type: object
+      properties:
+        tipo:
+          type: string
+          description: Propiedad «tipo» de «direcciones».
+          example: CASA
+          enum:
+          - CASA
+          - TRABAJO
+          - OTRO
+        direccion:
+          maxLength: 200
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «direccion» de «direcciones».
+          example: Texto de ejemplo
+        referenciaDireccion:
+          maxLength: 200
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «referenciaDireccion» de «direcciones».
+          example: Texto de ejemplo
+        ciudad:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «ciudad» de «direcciones».
+          example: Texto de ejemplo
+        region:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «region» de «direcciones».
+          example: Texto de ejemplo
+        pais:
+          maxLength: 2
+          minLength: 2
+          pattern: "^[A-Z]{2}$"
+          type: string
+          description: Propiedad «pais» de «direcciones».
+          example: PE
+        codigoPostal:
+          maxLength: 10
+          minLength: 1
+          pattern: "^[A-Za-z0-9]+$"
+          type: string
+          description: Propiedad «codigoPostal» de «direcciones».
+          example: ABC123
+        principal:
+          type: boolean
+          description: Propiedad «principal» de «direcciones».
+          example: true
+      description: Datos de «direcciones» dentro de ClienteResponse.
+    ClienteId:
+      maxLength: 36
+      minLength: 36
+      pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      type: string
+      description: Identificador del registro de cliente.
+      example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+    ClienteRequest:
+      required:
+      - apellidos
+      - fechaNacimiento
+      - nombres
+      - numeroDocumento
+      - tipoDocumento
+      type: object
+      properties:
+        tipoDocumento:
+          type: string
+          description: Propiedad «tipoDocumento» del registro de cliente.
+          example: DNI
+          enum:
+          - DNI
+          - PASAPORTE
+          - CARNET_EXTRANJERIA
+          - RUC
+        numeroDocumento:
+          maxLength: 20
+          minLength: 6
+          pattern: "^[A-Za-z0-9]+$"
+          type: string
+          description: "Propiedad «numeroDocumento» del registro de cliente. Llega cifrada (JWE compacto, RFC 7516); las validaciones valen para el valor descifrado."
+          example: ABC123
+          x-qm-encryption: true
+        nombres:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[A-Za-zÀ-ÖØ-öø-ÿ ]+$"
+          type: string
+          description: Propiedad «nombres» del registro de cliente.
+          example: Texto de ejemplo
+        apellidos:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[A-Za-zÀ-ÖØ-öø-ÿ ]+$"
+          type: string
+          description: Propiedad «apellidos» del registro de cliente.
+          example: Texto de ejemplo
+        fechaNacimiento:
+          maxLength: 10
+          minLength: 10
+          pattern: "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+          type: string
+          description: Propiedad «fechaNacimiento» del registro de cliente.
+          example: "2026-10-12"
+        genero:
+          type: string
+          description: Propiedad «genero» del registro de cliente.
+          example: MASCULINO
+          enum:
+          - MASCULINO
+          - FEMENINO
+          - OTRO
+        estadoCivil:
+          type: string
+          description: Propiedad «estadoCivil» del registro de cliente.
+          example: SOLTERO
+          enum:
+          - SOLTERO
+          - CASADO
+          - CONVIVIENTE
+          - DIVORCIADO
+          - VIUDO
+        nacionalidad:
+          maxLength: 2
+          minLength: 2
+          pattern: "^[A-Z]{2}$"
+          type: string
+          description: Propiedad «nacionalidad» del registro de cliente.
+          example: PE
+        ocupacion:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «ocupacion» del registro de cliente.
+          example: Texto de ejemplo
+        direcciones:
+          maxItems: 5
+          minItems: 1
+          type: array
+          description: Propiedad «direcciones» del registro de cliente.
+          items:
+            $ref: "#/components/schemas/ClienteDireccionesRequest"
+        telefonos:
+          maxItems: 5
+          minItems: 1
+          type: array
+          description: Propiedad «telefonos» del registro de cliente.
+          items:
+            $ref: "#/components/schemas/ClienteTelefonosRequest"
+        correos:
+          maxItems: 5
+          minItems: 1
+          type: array
+          description: Propiedad «correos» del registro de cliente.
+          items:
+            $ref: "#/components/schemas/ClienteCorreosRequest"
+      description: Datos para crear o reemplazar un registro de cliente.
+    ClienteResponse:
+      required:
+      - apellidos
+      - fechaNacimiento
+      - id
+      - nombres
+      - numeroDocumento
+      - tipoDocumento
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/ClienteId"
+        tipoDocumento:
+          type: string
+          description: Propiedad «tipoDocumento» del registro de cliente.
+          example: DNI
+          enum:
+          - DNI
+          - PASAPORTE
+          - CARNET_EXTRANJERIA
+          - RUC
+        numeroDocumento:
+          maxLength: 20
+          minLength: 6
+          pattern: "^[A-Za-z0-9]+$"
+          type: string
+          description: "Propiedad «numeroDocumento» del registro de cliente. Sale cifrada (JWE compacto, RFC 7516)."
+          example: ABC123
+          x-qm-encryption: true
+        nombres:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[A-Za-zÀ-ÖØ-öø-ÿ ]+$"
+          type: string
+          description: Propiedad «nombres» del registro de cliente.
+          example: Texto de ejemplo
+        apellidos:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[A-Za-zÀ-ÖØ-öø-ÿ ]+$"
+          type: string
+          description: Propiedad «apellidos» del registro de cliente.
+          example: Texto de ejemplo
+        fechaNacimiento:
+          maxLength: 10
+          minLength: 10
+          pattern: "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+          type: string
+          description: Propiedad «fechaNacimiento» del registro de cliente.
+          example: "2026-10-12"
+        genero:
+          type: string
+          description: Propiedad «genero» del registro de cliente.
+          example: MASCULINO
+          enum:
+          - MASCULINO
+          - FEMENINO
+          - OTRO
+        estadoCivil:
+          type: string
+          description: Propiedad «estadoCivil» del registro de cliente.
+          example: SOLTERO
+          enum:
+          - SOLTERO
+          - CASADO
+          - CONVIVIENTE
+          - DIVORCIADO
+          - VIUDO
+        nacionalidad:
+          maxLength: 2
+          minLength: 2
+          pattern: "^[A-Z]{2}$"
+          type: string
+          description: Propiedad «nacionalidad» del registro de cliente.
+          example: PE
+        ocupacion:
+          maxLength: 100
+          minLength: 1
+          pattern: "^[^\\u0000-\\u001F\\u007F]*$"
+          type: string
+          description: Propiedad «ocupacion» del registro de cliente.
+          example: Texto de ejemplo
+        direcciones:
+          maxItems: 5
+          minItems: 1
+          type: array
+          description: Propiedad «direcciones» del registro de cliente.
+          items:
+            $ref: "#/components/schemas/ClienteDireccionesResponse"
+        telefonos:
+          maxItems: 5
+          minItems: 1
+          type: array
+          description: Propiedad «telefonos» del registro de cliente.
+          items:
+            $ref: "#/components/schemas/ClienteTelefonosResponse"
+        correos:
+          maxItems: 5
+          minItems: 1
+          type: array
+          description: Propiedad «correos» del registro de cliente.
+          items:
+            $ref: "#/components/schemas/ClienteCorreosResponse"
+      description: Datos de un registro de cliente devuelto por la API.
+    ClienteTelefonosRequest:
+      required:
+      - telefono
+      - tipo
+      type: object
+      properties:
+        tipo:
+          type: string
+          description: Propiedad «tipo» de «telefonos».
+          example: MOVIL
+          enum:
+          - MOVIL
+          - CASA
+          - TRABAJO
+          - OTRO
+        telefono:
+          maxLength: 16
+          minLength: 1
+          pattern: "^\\+[1-9][0-9]{1,14}$"
+          type: string
+          description: "Propiedad «telefono» de «telefonos». Llega cifrada (JWE compacto, RFC 7516); las validaciones valen para el valor descifrado."
+          example: "+51987654321"
+          x-qm-encryption: true
+        extension:
+          maxLength: 6
+          minLength: 1
+          pattern: "^[0-9]+$"
+          type: string
+          description: Propiedad «extension» de «telefonos».
+          example: "1234"
+        principal:
+          type: boolean
+          description: Propiedad «principal» de «telefonos».
+          example: true
+      description: Datos de «telefonos» dentro de ClienteRequest.
+    ClienteTelefonosResponse:
+      required:
+      - telefono
+      - tipo
+      type: object
+      properties:
+        tipo:
+          type: string
+          description: Propiedad «tipo» de «telefonos».
+          example: MOVIL
+          enum:
+          - MOVIL
+          - CASA
+          - TRABAJO
+          - OTRO
+        telefono:
+          maxLength: 16
+          minLength: 1
+          pattern: "^\\+[1-9][0-9]{1,14}$"
+          type: string
+          description: "Propiedad «telefono» de «telefonos». Sale ofuscada."
+          example: "+51987654321"
+          x-qm-mask: true
+          x-qm-mask-style: DEFAULT
+        extension:
+          maxLength: 6
+          minLength: 1
+          pattern: "^[0-9]+$"
+          type: string
+          description: Propiedad «extension» de «telefonos».
+          example: "1234"
+        principal:
+          type: boolean
+          description: Propiedad «principal» de «telefonos».
+          example: true
+      description: Datos de «telefonos» dentro de ClienteResponse.
+    EstadisticasResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64

@@ -1,0 +1,38 @@
+{
+  "tipoDocumento": "DNI",
+  "numeroDocumento": "ABC173",
+  "nombres": "Ana",
+  "apellidos": "Torres",
+  "fechaNacimiento": "2026-10-12",
+  "genero": "FEMENINO",
+  "estadoCivil": "SOLTERO",
+  "nacionalidad": "PE",
+  "ocupacion": "Texto de ejemplo",
+  "direcciones": [
+    {
+      "tipo": "CASA",
+      "direccion": "Texto de ejemplo",
+      "referenciaDireccion": "Texto de ejemplo",
+      "ciudad": "Texto de ejemplo",
+      "region": "Texto de ejemplo",
+      "pais": "PE",
+      "codigoPostal": "ABC123",
+      "principal": true
+    }
+  ],
+  "telefonos": [
+    {
+      "tipo": "MOVIL",
+      "telefono": "+51987654321",
+      "extension": "1234",
+      "principal": true
+    }
+  ],
+  "correos": [
+    {
+      "tipo": "PERSONAL",
+      "correo": "usuario@ejemplo.com",
+      "principal": true
+    }
+  ]
+}

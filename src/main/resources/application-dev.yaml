@@ -1,0 +1,4 @@
+quarkus:
+  log:
+    console:
+      format: "%d{HH:mm:ss} %-5p [%c{2.}] [cid=%X{correlationId} rid=%X{requestId} %X{httpMethod} %X{requestPath}] %s%e%n"

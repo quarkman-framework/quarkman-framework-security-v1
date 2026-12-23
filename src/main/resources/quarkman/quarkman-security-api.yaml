@@ -1,0 +1,40 @@
+# Configuracion de quarkman-security-api (SDK Security API).
+# Cifra (@QuarkManEncrypted, x-qm-encryption) y ofusca (@QuarkManMasked, x-qm-mask) las propiedades
+# marcadas. Lo lee el SDK al arrancar la aplicacion; si las claves estan mal, la API no arranca.
+quarkman:
+  security-api:
+    # Activa el cifrado y el ofuscado. false solo se permite en quarkus:dev y en las pruebas.
+    enabled: true
+
+    # Clave con la que se cifra. Las demas claves configuradas solo descifran (rotacion).
+    active-key-id: k1
+
+    mask:
+      # Caracter con el que se oculta. Solo se usa el primero.
+      character: "*"
+
+    limits:
+      # Largo maximo, en caracteres, de un valor antes de cifrar.
+      max-value-length: 4096
+
+    dev-tools:
+      # Herramienta para cifrar y descifrar a mano (/quarkman/dev/security/encrypt y /decrypt). Solo
+      # existe en quarkus:dev y en las pruebas.
+      enabled: true
+
+"%dev,test":
+  quarkman:
+    security-api:
+      # local: usa la clave de PRUEBAS que trae el SDK. Es publica y no protege datos reales; solo
+      # se permite en quarkus:dev y en las pruebas.
+      key-provider: local
+
+"%prod":
+  quarkman:
+    security-api:
+      # secret: la clave llega como secreto de la plataforma, en una variable de entorno. Es una
+      # clave AES de 256 bits en Base64: openssl rand -base64 32
+      key-provider: secret
+      secret:
+        keys:
+          k1: ${QUARKMAN_SECURITY_KEY_K1}
